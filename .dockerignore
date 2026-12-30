@@ -1,0 +1,9 @@
+**/bin
+**/obj
+.git
+.github
+docs
+evals
+infra
+samples
+tests

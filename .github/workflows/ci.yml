@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+      - name: Samples match their generator
+        run: |
+          python3 samples/generate.py
+          git diff --exit-code samples
+
+  container:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t einvoice-api .
+      - name: Smoke test
+        run: |
+          docker run -d --name api -p 8080:8080 -e ASPNETCORE_ENVIRONMENT=Development einvoice-api
+          curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+          curl --fail --silent -H "Content-Type: application/xml" \
+            --data-binary @samples/invoice-fad06.xml http://localhost:8080/api/v1/validations \
+            | jq -e '.hasFailures == true and any(.results[]; .code == "FAD06" and .status == "Failed")'
+      - name: Container logs
+        if: failure()
+        run: docker logs api

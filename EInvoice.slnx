@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EInvoice.Api/EInvoice.Api.csproj" />
+    <Project Path="src/EInvoice.Validation/EInvoice.Validation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EInvoice.Validation.Tests/EInvoice.Validation.Tests.csproj" />
+  </Folder>
+</Solution>
